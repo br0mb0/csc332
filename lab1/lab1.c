@@ -5,31 +5,35 @@
 #include <sys/types.h>
 #include <string.h>
 #include <unistd.h>
+#include <stdlib.h>
 
+void flag(int flagc){
+	printf("flag %d\n",flagc);
+}
 int is_exl(char *ext, char *path){
 	int fd;
-	char f;
-	fd = open(ext,O_RDONLY);
+	char *f=(char*)calloc(1,sizeof(char));
+	char buff[256] = "";
+	fd = open(path,O_RDONLY);
 	if (fd < 0) {
-		perror("r1");
+		perror("Exception File");
 		exit(1);
 	}
-	while(
-
+	while(read(fd,f,1)){
+		if(*f == ' '|| *f == '\n'){
+			if(!strcmp(ext,buff)) return 1;
+			strcpy(buff,"");
+		} else{
+		strcat(buff,f);
+		}
+	}
+	return 0;
 }
 
 int get_ext(char *fname, char*fbuff){
-	char f[256];
-	for(int i = strlen(fname); i > -1; i--){
-		if(fname[i] == '.'){
-			for(int j = i+1; j < strlen(fname); j++){
-				f[j-i-1]=fname[j];
-			}
-			strcpy(fbuff,f);
-			return 0;
-		}
-	}
-	return 1;
+	if(strrchr(fname,'.')==NULL) return 1;
+	strcpy(fbuff,strrchr(fname,'.'));
+	return 0;
 }
 int main(int argc, char **argv){
 
@@ -39,7 +43,7 @@ int main(int argc, char **argv){
 	getcwd(cwd,sizeof(cwd));
 	char dirpath[256]; 
 	char expath[256];
-
+	
 	if (argv[1][0] == '/'){
 		strcpy(dirpath,argv[1]);	
 	} else {
@@ -51,7 +55,7 @@ int main(int argc, char **argv){
 		strcpy(expath,argv[2]);	
 	} else {
 		strcpy(expath,cwd);
-		strcat(dirpath,argv[2]);
+		strcat(expath,argv[2]);
 	}
 		
 	DIR *dir = opendir(dirpath);
@@ -60,29 +64,28 @@ int main(int argc, char **argv){
 	char dentry[256];
 	char fext[256];
 	char dbuff[256];
+	strcat(dirpath,"/");
 	for (dp = readdir(dir); dp != NULL; dp = readdir(dir))
 	{
-
-		strcpy(dentry,strcat(dirpath,"/"));
+	//	printf("%s\n",dp->d_name);
+		strcpy(dentry,dirpath);
 		strcat(dentry,dp->d_name);
 		
 		stat(dentry, &statbuf);
-
-
+		
 
 		if(!S_ISDIR(statbuf.st_mode)){
-			get_ext(dp->d_name,fext);
-
-			strcpy(dbuff,dirpath);
-			strcat(dbuff,fext);
-
-			mkdir(dbuff,0755);
-			strcat(dbuff,"/");
-			strcat(dbuff,dp->d_name);
-			rename(dentry,dbuff);
+			if(!get_ext(dp->d_name,fext) && !is_exl(fext,expath)){
+				strcpy(dbuff,dirpath);
+				strcat(dbuff,&fext[1]);
+				printf("%s\n",dbuff);
+				mkdir(dbuff,0755);
+				strcat(dbuff,"/");
+				strcat(dbuff,dp->d_name);
+				rename(dentry,dbuff);
+			}
 		}
-	//	if(mkdir(
 
 	}
-	
+	return 0;	
 }
