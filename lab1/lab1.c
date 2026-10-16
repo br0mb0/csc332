@@ -16,7 +16,7 @@ int is_exl(char *ext, char *path){
 	char buff[256] = "";
 	fd = open(path,O_RDONLY);
 	if (fd < 0) {
-		perror("Exception File");
+		perror("Can't Open Exclusion File");
 		exit(1);
 	}
 	while(read(fd,f,1)){
@@ -59,33 +59,62 @@ int main(int argc, char **argv){
 	}
 		
 	DIR *dir = opendir(dirpath);
+	if(dir == NULL){
+		perror("Can't Open Directory");
+		exit(1);
+	}
 	struct dirent *dp;
 
 	char dentry[256];
 	char fext[256];
 	char dbuff[256];
+	char dirlist[20][256];
+	int dirlistsz = 0;
 	strcat(dirpath,"/");
 	for (dp = readdir(dir); dp != NULL; dp = readdir(dir))
 	{
-	//	printf("%s\n",dp->d_name);
 		strcpy(dentry,dirpath);
 		strcat(dentry,dp->d_name);
 		
 		stat(dentry, &statbuf);
 		
-
+		
 		if(!S_ISDIR(statbuf.st_mode)){
 			if(!get_ext(dp->d_name,fext) && !is_exl(fext,expath)){
 				strcpy(dbuff,dirpath);
 				strcat(dbuff,&fext[1]);
-				printf("%s\n",dbuff);
-				mkdir(dbuff,0755);
+				if(!mkdir(dbuff,0755)){
+					strcpy(dirlist[dirlistsz],dbuff);
+					dirlistsz++;
+				}
 				strcat(dbuff,"/");
 				strcat(dbuff,dp->d_name);
 				rename(dentry,dbuff);
 			}
 		}
 
+	}
+	closedir(dir);
+	int sum;
+	for (int i = 0; i < dirlistsz; i++){
+		dir = opendir(dirlist[i]);
+		if(dir == NULL){
+				perror("Can't Open Directory");
+					exit(1);
+		}
+		sum = 0;
+
+		for (dp = readdir(dir); dp != NULL; dp = readdir(dir)){
+			strcpy(dentry,dirlist[i]);
+			strcat(dentry,"/");
+			strcat(dentry,dp->d_name);
+			
+			stat(dentry, &statbuf);
+			if(!S_ISDIR(statbuf.st_mode)){
+				sum += statbuf.st_size;
+			}
+		}
+		printf("Folder: %s Size: %ld bytes\n",strrchr(dirlist[i],'/'),sum);
 	}
 	return 0;	
 }
