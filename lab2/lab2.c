@@ -4,10 +4,6 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-void flag(int f){
-	printf("Flag %d",f);
-	return;
-}
 struct node
 {
 	int data;
