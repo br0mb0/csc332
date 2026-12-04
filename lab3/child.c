@@ -36,14 +36,18 @@ int get_ext(char *fname, char*fbuff){
 	return 0;
 }
 int main(int argc, char **argv){
-
-	
+	int donefd = atoi(argv[argc-1]);
 	struct stat statbuf;
 	char cwd[256];
 	getcwd(cwd,sizeof(cwd));
 	char dirpath[256]; 
 	char expath[256];
-	
+	if (argc < 4){
+		printf("Child 1: not enough args\n");
+		write(donefd,"x",1);
+		close(donefd);
+		return 0;
+	}
 	if (argv[1][0] == '/'){
 		strcpy(dirpath,argv[1]);	
 	} else {
@@ -61,6 +65,8 @@ int main(int argc, char **argv){
 	DIR *dir = opendir(dirpath);
 	if(dir == NULL){
 		perror("Can't Open Directory");
+		write(donefd,"x",1);
+		close(donefd);
 		exit(1);
 	}
 	struct dirent *dp;
@@ -100,6 +106,8 @@ int main(int argc, char **argv){
 		dir = opendir(dirlist[i]);
 		if(dir == NULL){
 				perror("Can't Open Directory");
+				write(donefd,"x",1);
+				close(donefd);
 					exit(1);
 		}
 		sum = 0;
@@ -116,5 +124,7 @@ int main(int argc, char **argv){
 		}
 	//	printf("Folder: %s Size: %ld bytes\n",strrchr(dirlist[i],'/'),sum);
 	}
+	write(donefd,"x",1);
+	close(donefd);
 	return 0;	
 }

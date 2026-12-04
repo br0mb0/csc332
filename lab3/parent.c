@@ -30,30 +30,49 @@ int child3(int *pipefd){
 	close(pipefd[1]);
 	return 0;
 }
-void child4(){
+void child4(int *dpipefd){
 	char *file = "/usr/bin/date";
-	for(int i = 0; i < 3; i++) 	waitpid(p[i],NULL,0);
+	char buff[1];
+	close(dpipefd[1]);
+	read(dpipefd[0],buff,1);
+	read(dpipefd[0],buff,1);
+	read(dpipefd[0],buff,1);
+	close(dpipefd[0]);
 	execl(file,NULL);
 }
 int main(int argc, char **argv){
 	int pipefd[2];
+	int dpipefd[2];
 	char readbuff[3]= "";
 	pipe(pipefd);
+	pipe(dpipefd);
 	for(int i = 0; i < 4; i++){
 		p[i] = fork();
 		if(p[i] == 0){
 			if(i == 0){
-				child1(argv);
+				char *cargv[argc+2];
+				for(int i =0; i < argc; i++) cargv[i] = argv[i];
+				char c1fd[10];
+				sprintf(c1fd, "%d", dpipefd[1]);
+				cargv[argc] = c1fd;
+				cargv[argc+1] = NULL;
+				child1(cargv);
 			}
 			if(i == 1) {
 				child2(pipefd);
+				close(dpipefd[0]);
+				write(dpipefd[1],"x",1);
+				close(dpipefd[1]);
 				return 0;
 			}
 			if(i == 2){
 				child3(pipefd);
+				close(dpipefd[0]);
+				write(dpipefd[1],"x",1);
+				close(dpipefd[1]);
 				return 0;}
 			if(i == 3){
-				child4();
+				child4(dpipefd);
 			}
 		}
 	}
