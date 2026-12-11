@@ -1,7 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
-
+#include <fcntl.h>
+#include <unistd.h>
 // A struct that represents a reader-writer lock
 typedef struct {
     // A mutex that protects the shared data and the counters
@@ -29,68 +30,69 @@ void rwlock_init(rwlock_t *lock) {
 // A function that acquires a read lock
 void readLock(rwlock_t *lock) {
     // Lock the mutex
-    //write your code
-    
+   pthread_mutex_lock(&lock->mutex);
+
     // Wait until there is no active writer
-    //write your code
+    while(lock->writer){pthread_cond_wait(&lock->cv,&lock->mutex);}
     
     // Increment the number of active readers
-    //write your code
+    lock->readers++;
 
     // Unlock the mutex
-    //write your code;
+    pthread_mutex_unlock(&lock->mutex);
 }
 
 // A function that releases a read lock
 void readUnlock(rwlock_t *lock) {
     // Lock the mutex
-    //write your code
+   pthread_mutex_lock(&lock->mutex);
 
     // Decrement the number of active readers
-    //write your code
+    lock->readers--;
 
     // If there are no more active readers, signal the condition variable. Think carefully between pthread_cond_signal() and pthread_cond_broadcast()
-    //write your code
+	if(!lock->readers) pthread_cond_signal(&lock->cv);
 
     // Unlock the mutex
-    //write your code
+    pthread_mutex_unlock(&lock->mutex);
 }
 
 // A function that acquires a write lock
 void writeLock(rwlock_t *lock) {
     // Lock the mutex
-    //write your code
+   pthread_mutex_lock(&lock->mutex);
 
     // Wait until there is no active writer or reader
-    //write your code
+    while(lock->writer || lock->readers){pthread_cond_wait(&lock->cv,&lock->mutex);}
 
     // Set the writer flag with appropriate value
-    //write your code
+	lock->writer = 1;
 
     // Unlock the mutex
-    //write your code
+    pthread_mutex_unlock(&lock->mutex);
 }
 
 // A function that releases a write lock
 void writeUnlock(rwlock_t *lock) {
     // Lock the mutex
-    //write your code
-
-    // Set the writer flag with appropriate value
-    //write your code
-
-    // Signal the condition variable. Think carefully between pthread_cond_signal() and pthread_cond_broadcast()
-    //write your code
+   pthread_mutex_lock(&lock->mutex);
+    
+   // Set the writer flag with appropriate value
+	lock->writer = 0;
+   
+	// Signal the condition variable. Think carefully between pthread_cond_signal() and pthread_cond_broadcast()
+	 pthread_cond_broadcast(&lock->cv);
 
     // Unlock the mutex
-    //write your code
-    
+    pthread_mutex_unlock(&lock->mutex);
 }
+    
+
 
 // global variables that represent the shared data
 // open a file named "file.txt" in read-write mode, creating it if it doesn't exist. Also ensure everytime you write it should follow append.
 // the opened file descriptor should consider as a global variable.
-// write your code
+int fd;
 
 int data = 0;
 
@@ -103,20 +105,22 @@ void *reader(void *arg) {
     int id = *(int *)arg;
 
     // Acquire a read lock
-    //write your code
+    readLock(&lock);
 
     printf("Reader %d: data = %d\n", id, data);
 
     // Read the shared data
     // Read the file and print it's content in the terminal with the reader thread id (id) and data. (you can work with a fixed sized buffer. Minimum length 100)
     //  [Example Format:(Reader thread id: 1 -> with data: 1 -> file content: content of the file)]
-    // write your code 
+	char buff[256]="";
+    read(fd,buff,254);
 
+    printf("Reader thread id %d: -> with data: %d -> file content: %s\n", id, data, buff);
     
     
 
     // Release a read lock
-    // write your code
+    readUnlock(&lock);
 
     return NULL;
 }
@@ -127,7 +131,7 @@ void *writer(void *arg) {
     int id = *(int *)arg;
 
     // Acquire a write lock
-    // write your code
+    writeLock(&lock);
 
     data++;
     printf("Writer %d: data = %d\n", id, data);
@@ -135,13 +139,13 @@ void *writer(void *arg) {
     // Write to the shared data
     // write the writer thread id (id) to the file with data. You should write with append. [Example Format: (Writer thread : 1 with data: 1)]
     // also add a new line when you perform a write operation
-    // write your code
-    
-    
-
+	char buff[256];
+	int size;
+	size = sprintf(buff, "Writer thread : %d with data: %d\n",id,data);
+	write(fd,&buff,size);
+			    
     // Release a write lock
-    // write your code
-    
+    writeUnlock(&lock); 
     
     return NULL;
 }
@@ -154,54 +158,53 @@ void *writer(void *arg) {
 
 // The main function
 int main(int argc, char *argv[]) {
+	fd = open("file.txt", O_RDWR | O_CREAT |O_APPEND,0666);
     // Initialize the reader-writer lock
-    // write your code
-    
+	rwlock_init(&lock);
 
     // Create an array of reader thread ids
-    // write your code
-    
+   	int readerids[NUM_READERS];
+
     // Create an array of writer thread ids
-    // write your code
+   	int writerids[NUM_WRITERS];
 
     // Create an array of reader thread handles
-    // write your code
+   	pthread_t readerhands[NUM_READERS];
 
     
     // Create an array of writer thread handles
-    // write your code 
-    
+   	pthread_t writerhands[NUM_WRITERS];
 
     // Loop through the writer thread ids
     for (int i = 0; i < NUM_WRITERS; i++) {
         // Assign the id to the current index
         // update the value of writer thread ids array
-        // write your code 
-        
+       	writerids[i]=i;
         // Create a writer thread with the corresponding id
-        // write your code
+    	pthread_create(&writerhands[i],NULL,writer,(void*)&writerids[i]);
     }
 
     // Loop through the reader thread ids
     for (int i = 0; i < NUM_READERS; i++) {
         // Assign the id to the current index
         // update the value of reader thread ids array 
-        // write your code
+       	readerids[i]=i;
         
-        // Create a reader thread with the corresponding id
-        // write your code
+		// Create a reader thread with the corresponding id
+    	pthread_create(&readerhands[i],NULL,reader,(void*)&readerids[i]);
     }
+    
 
     // Loop through the writer thread handles
     for (int i = 0; i < NUM_WRITERS; i++) {
         // Join the writer thread
-        // write your code
+        pthread_join(writerhands[i],NULL);
     }
 
     // Loop through the reader thread handles
     for (int i = 0; i < NUM_READERS; i++) {
         // Join the reader thread
-        // write your code
+        pthread_join(readerhands[i],NULL);
         
     }
     
