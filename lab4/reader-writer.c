@@ -113,9 +113,9 @@ void *reader(void *arg) {
     // Read the file and print it's content in the terminal with the reader thread id (id) and data. (you can work with a fixed sized buffer. Minimum length 100)
     //  [Example Format:(Reader thread id: 1 -> with data: 1 -> file content: content of the file)]
 	char buff[256]="";
-    read(fd,buff,254);
+    pread(fd,buff,255,0);
 
-    printf("Reader thread id %d: -> with data: %d -> file content: %s\n", id, data, buff);
+    printf("Reader thread id %d: -> with data: %d -> file content:\n%s", id, data, buff);
     
     
 
@@ -142,7 +142,7 @@ void *writer(void *arg) {
 	char buff[256];
 	int size;
 	size = sprintf(buff, "Writer thread : %d with data: %d\n",id,data);
-	write(fd,&buff,size);
+	write(fd,buff,size);
 			    
     // Release a write lock
     writeUnlock(&lock); 
