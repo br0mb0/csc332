@@ -112,8 +112,9 @@ void *reader(void *arg) {
     // Read the shared data
     // Read the file and print it's content in the terminal with the reader thread id (id) and data. (you can work with a fixed sized buffer. Minimum length 100)
     //  [Example Format:(Reader thread id: 1 -> with data: 1 -> file content: content of the file)]
-	char buff[256]="";
-    pread(fd,buff,255,0);
+	char buff[512]="";
+	lseek(fd,0,SEEK_SET);
+    read(fd,buff,511);
 
     printf("Reader thread id %d: -> with data: %d -> file content:\n%s", id, data, buff);
     
@@ -139,7 +140,7 @@ void *writer(void *arg) {
     // Write to the shared data
     // write the writer thread id (id) to the file with data. You should write with append. [Example Format: (Writer thread : 1 with data: 1)]
     // also add a new line when you perform a write operation
-	char buff[256];
+	char buff[512];
 	int size;
 	size = sprintf(buff, "Writer thread : %d with data: %d\n",id,data);
 	write(fd,buff,size);
